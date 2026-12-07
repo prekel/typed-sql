@@ -1,11 +1,11 @@
 all: build
 
-PACKAGES = ./typed-sql.opam ./typed-sql-caqti-lwt.opam \
+CORE_PACKAGES = ./typed-sql.opam ./typed-sql-caqti-lwt.opam \
 	./typed-sql-pgocaml-lwt.opam ./typed-sql-graphql.opam \
 	./typed-sql-schema.opam ./typed-sql-schema-caqti-lwt.opam \
-	./typed-sql-schema-pgocaml-lwt.opam \
-	./typed-sql-pgocaml-ppx.opam ./typed-sql-ppx.opam
-OCAML_VERSION ?= 5.1.1
+	./typed-sql-schema-pgocaml-lwt.opam
+PACKAGES = $(CORE_PACKAGES) ./typed-sql-pgocaml-ppx.opam ./typed-sql-ppx.opam
+OCAML_VERSION ?= 5.5.2
 
 .PHONY: create_switch
 create_switch:
@@ -18,8 +18,13 @@ deps:
 
 .PHONY: deps_all
 deps_all:
-	opam pin add bisect_ppx https://github.com/aantron/bisect_ppx.git\#2d8dffbbfc0c431a37319d4d9a143836c9ec542e -yn
+	opam pin add bisect_ppx https://github.com/prekel/bisect_ppx.git\#44f187745b5eac39b589634bc11ab3ea2853b8e1 -yn
 	opam install --deps-only --with-test --with-dev-setup $(PACKAGES) -y
+
+.PHONY: deps-core
+deps-core:
+	opam install --deps-only --with-test $(CORE_PACKAGES) -y
+	opam install ocamlfind ocamlformat.0.29.0 -y
 
 .PHONY: build
 build:
@@ -46,9 +51,8 @@ package: smoke
 	opam exec -- dune build --root . @install
 	opam lint $(PACKAGES)
 
-.PHONY: smoke
-smoke:
-	opam exec -- dune build --only-packages typed-sql,typed-sql-schema,typed-sql-ppx @install @runtest
+.PHONY: smoke-core
+smoke-core:
 	opam exec -- dune build -p typed-sql @install @runtest
 	opam exec -- dune build --only-packages typed-sql,typed-sql-schema @install @runtest
 	opam exec -- dune build --only-packages typed-sql,typed-sql-caqti-lwt @install @runtest
@@ -57,6 +61,9 @@ smoke:
 	opam exec -- dune build --only-packages typed-sql,typed-sql-schema,typed-sql-schema-caqti-lwt @install @runtest
 	opam exec -- dune build --only-packages typed-sql,typed-sql-pgocaml-lwt,typed-sql-schema,typed-sql-schema-pgocaml-lwt @install @runtest
 
+.PHONY: smoke
+smoke: smoke-core
+	opam exec -- dune build --only-packages typed-sql,typed-sql-schema,typed-sql-ppx @install @runtest
 	opam exec -- dune build --only-packages typed-sql,typed-sql-schema,typed-sql-ppx,typed-sql-pgocaml-ppx @install @runtest
 	opam exec -- dune build --only-packages typed-sql,typed-sql-schema,typed-sql-ppx,typed-sql-pgocaml-ppx,typed-sql-pgocaml-lwt @install @runtest ppx/test/mixed_transaction_postgresql_test.exe ppx/test/query_cache/mixed_transaction_postgresql_test.exe
 

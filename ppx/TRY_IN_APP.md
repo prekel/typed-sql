@@ -7,6 +7,8 @@
 
 ## Установить пакеты
 
+Для `typed-sql-pgocaml-ppx` нужны OCaml 5.3 или новее и PG’OCaml 4.4.0 или новее.
+
 Для локального checkout:
 
 ```sh
@@ -21,7 +23,6 @@ opam install typed-sql-pgocaml-ppx
 
 После изменения checkout переустановите пакет через
 `opam reinstall typed-sql-pgocaml-ppx` в switch приложения.
-PG’OCaml >= 4.3.0 поддерживается на OCaml 4.14.1; для OCaml 5 нужен >= 4.4.0.
 
 ## Подготовить и подключить metadata
 

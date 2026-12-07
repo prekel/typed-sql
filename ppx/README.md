@@ -5,6 +5,7 @@
 PostgreSQL проверяет SQL и определяет типы при явном запуске `prepare/check`.
 Компиляция и OCaml LSP используют встроенные metadata без подключения к БД.
 Запросы выполняются через модуль `PGOCaml` приложения.
+Пакету нужен OCaml 5.3 или новее.
 
 [Проверка в приложении](TRY_IN_APP.md) и [публичный контракт](../doc/ppx.md).
 Для quotations, создающих `Statement.t`, `Result_query.t` и `Command.t`,

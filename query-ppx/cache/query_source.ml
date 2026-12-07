@@ -65,7 +65,15 @@ let statement_payload_exn ~loc payload =
   match payload with
   | PStr
       [ { pstr_desc =
-            Pstr_eval ({ pexp_desc = Pexp_fun (Nolabel, None, input, body); _ }, [])
+            Pstr_eval
+              ( { pexp_desc =
+                    Pexp_function
+                      ( [ { pparam_desc = Pparam_val (Nolabel, None, input); _ } ]
+                      , None
+                      , Pfunction_body body )
+                ; _
+                }
+              , [] )
         ; _
         }
       ] ->

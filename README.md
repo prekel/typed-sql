@@ -777,11 +777,12 @@ OCaml-примеры и показанный SQL этого README провер�
 функции: проверка не открывает соединение с БД. Shell-команды помечены
 `MDX skip` и выполняются пользователем отдельно.
 
-Требуется 64-битный OCaml версии 4.14.1 или новее с 63-битным `int`.
-Сборка проверяет разрядность компилятора и отклоняет неподдерживаемую
-конфигурацию. PostgreSQL `integer` и GraphQL `Int` сохраняют свой 32-битный
-диапазон; для PostgreSQL `bigint` используется `Db_type.int64`.
-По умолчанию проект создаёт локальный switch OCaml 5.1.1:
+Ядро, schema-пакеты и адаптеры требуют 64-битный OCaml версии 4.14.1 или новее
+с 63-битным `int`. Для `typed-sql-ppx` и `typed-sql-pgocaml-ppx` нужен
+OCaml 5.3 или новее. Сборка проверяет разрядность компилятора.
+PostgreSQL `integer` и GraphQL `Int` сохраняют свой 32-битный диапазон.
+Для PostgreSQL `bigint` используется `Db_type.int64`.
+`make create_switch` по умолчанию создаёт локальный switch с OCaml 5.5.2.
 
 <!-- $MDX skip -->
 ```sh
@@ -794,18 +795,18 @@ make coverage-all
 make coverage-mega
 ```
 
-Для нового клона с OCaml 4.14.1:
+Для сборки и тестов пакетов без SQL PPX на OCaml 4.14.1 выполните следующие команды.
 
 <!-- $MDX skip -->
 ```sh
 make create_switch OCAML_VERSION=4.14.1
-make deps_all
-make check
+make deps-core
+make smoke-core
 ```
 
 Если OCaml 4.14.1 собирается из исходников с GCC 15 и сборка компилятора
 завершается ошибкой о числе аргументов C-функции, установите зависимости через
-`CC='gcc -std=gnu17' make deps_all`: этому компилятору нужен режим C17.
+`CC='gcc -std=gnu17' make deps-core`: этому компилятору нужен режим C17.
 
 `make deps` устанавливает зависимости сборки, а `make deps_all` — также
 зависимости тестов, документации и разработки. Обе команды используют
@@ -918,9 +919,8 @@ integration tests. White-box tests и backend-контракты в этот п�
 `_coverage/public/html/index.html`.
 
 `make coverage-all` добавляет backend и private suites, требует не менее 99% и
-пишет отчёт в `_coverage/all/html/index.html`. Для локального switch с OCaml
-5.1.1 `make deps_all` закрепляет `bisect_ppx` на upstream commit, совместимом с
-используемым `ppxlib`.
+пишет отчёт в `_coverage/all/html/index.html`. `make deps_all` закрепляет
+`bisect_ppx` на версии, совместимой с новым AST `ppxlib`.
 
 `make coverage-mega` запускает inline-тесты из `test/mega_coverage_test.ml`
 и интеграционный тест `caqti-lwt/test/mega_coverage_server_test.ml`, который

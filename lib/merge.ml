@@ -1,8 +1,8 @@
 open! Base
 
-type without_source
-type without_on
-type ready
+type without_source = [ `Without_source ]
+type without_on = [ `Without_on ]
+type ready = [ `Ready ]
 
 type _ stage_state =
   | Awaiting_source : without_source stage_state

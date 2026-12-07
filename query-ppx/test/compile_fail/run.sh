@@ -12,7 +12,8 @@ for fixture in ./*.ml; do
     exit 1
   fi
   case "$name" in
-    value | wrong_type | sqlite | statement_wrong_type | statement_expr | statement_sqlite | statement_input) expected='This expression has type' ;;
+    value | wrong_type | sqlite | statement_wrong_type | statement_expr | statement_sqlite | statement_input) expected='(This expression|The value "?[[:alnum:]_]+"?) has type' ;;
+    statement_multiple_input) expected='expected SQL literal' ;;
     statement_unused_input) expected='statement input pattern requires' ;;
     statement_missing_input) expected='statement parameters require an input pattern' ;;
     statement_object_command) expected='pgsql.statement.object requires returned rows' ;;
@@ -21,7 +22,7 @@ for fixture in ./*.ml; do
     query_as_command) expected='pgsql.command requires DML' ;;
     missing) expected='query is absent from the cache' ;;
   esac
-  if ! grep -Fq "$expected" "$workdir/log"; then
+  if ! grep -Eq "$expected" "$workdir/log"; then
     cat "$workdir/log" >&2
     exit 1
   fi

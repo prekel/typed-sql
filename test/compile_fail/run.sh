@@ -27,7 +27,7 @@ for fixture in ./*.ml; do
     ./public_shape_is_hidden.ml) expected_module="Shape" ;;
   esac
   if [ -n "$expected_module" ]; then
-    if ! grep -Fq "Unbound module $expected_module" "$log"; then
+    if ! grep -Fq -e "Unbound module $expected_module" -e "Unbound module \"$expected_module\"" "$log"; then
       cat "$log" >&2
       exit 1
     fi

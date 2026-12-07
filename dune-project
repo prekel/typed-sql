@@ -165,12 +165,12 @@
   "An experimental PG'OCaml-compatible PPX using embedded prepared query metadata instead of compile-time database access, with an explicit online preparation tool.")
  (license LGPL-2.0-or-later)
  (depends
-  (ocaml (>= 4.14.1))
+  (ocaml (>= 5.3.0))
   (typed-sql-schema (= :version))
   (typed-sql-ppx (= :version))
   base
   yojson
-  (ppxlib (>= 0.30.0))
+  (ppxlib (>= 0.36.0))
   ppx_let
   (pgocaml (>= 4.3.0))
   (ppx_expect :with-test))
@@ -184,7 +184,7 @@
  (license LGPL-2.0-or-later)
  (depends
   (ocaml
-   (>= 4.14.1))
+   (>= 5.3.0))
   (typed-sql
    (= :version))
   (typed-sql-schema
@@ -192,7 +192,7 @@
   base
   yojson
   (ppxlib
-   (>= 0.30.0))
+   (>= 0.36.0))
   ppx_let
   (ppx_expect :with-test)
   (mdx :with-test)))

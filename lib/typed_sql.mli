@@ -3433,14 +3433,14 @@ module Statement : sig
       parameters. The statement accepts [unit] as input. *)
   val query_one
     :  dialect:('requirements, 'supports) Dialect.supports
-    -> ('row, 'kind, ([> `Exactly_one ] as 'cardinality), 'requirements) Result_query.t
+    -> ('row, 'kind, [> `Exactly_one ], 'requirements) Result_query.t
     -> (unit, 'row, 'supports) t
 
   (** Compile a query with a static at-most-one proof and no runtime
       parameters. The statement accepts [unit] as input. *)
   val query_optional
     :  dialect:('requirements, 'supports) Dialect.supports
-    -> ('row, 'kind, ([> `At_most_one ] as 'cardinality), 'requirements) Result_query.t
+    -> ('row, 'kind, [> `At_most_one ], 'requirements) Result_query.t
     -> (unit, 'row option, 'supports) t
 
   (** Compile a query without runtime parameters and require exactly one row at
@@ -3484,23 +3484,13 @@ module Statement : sig
     (** Build a query with a static exactly-one proof from each runtime input. *)
     val query_one
       :  dialect:('requirements, 'supports) Dialect.supports
-      -> ('input
-          -> ( 'row
-               , 'kind
-               , ([> `Exactly_one ] as 'cardinality)
-               , 'requirements )
-               Result_query.t)
+      -> ('input -> ('row, 'kind, [> `Exactly_one ], 'requirements) Result_query.t)
       -> ('input, 'row, 'supports) t
 
     (** Build a query with a static at-most-one proof from each runtime input. *)
     val query_optional
       :  dialect:('requirements, 'supports) Dialect.supports
-      -> ('input
-          -> ( 'row
-               , 'kind
-               , ([> `At_most_one ] as 'cardinality)
-               , 'requirements )
-               Result_query.t)
+      -> ('input -> ('row, 'kind, [> `At_most_one ], 'requirements) Result_query.t)
       -> ('input, 'row option, 'supports) t
 
     (** Build a query from each runtime input and require exactly one row at

@@ -13,10 +13,15 @@ for fixture in compile_fail/*.ml; do
       exit 1
     fi
   fi
-  # OCaml versions wrap the same type diagnostic at different positions.
+  # OCaml versions format type mismatches and quote identifiers differently.
+  case "$expected" in
+    'Types for method position are incompatible') alternate='The method position has type' ;;
+    'Types for method count are incompatible') alternate='The method count has type' ;;
+    *) alternate="$expected" ;;
+  esac
   if ! tr '\n' ' ' < "$test_dir/stderr" \
-    | sed 's/[[:space:]][[:space:]]*/ /g' \
-    | grep -Fq "$expected"; then
+    | sed 's/"//g; s/[[:space:]][[:space:]]*/ /g' \
+    | grep -Fq -e "$expected" -e "$alternate"; then
     cat "$test_dir/stderr" >&2
     exit 1
   fi

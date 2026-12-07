@@ -12,12 +12,12 @@ homepage: "https://github.com/prekel/typed-sql"
 bug-reports: "https://github.com/prekel/typed-sql/issues"
 depends: [
   "dune" {>= "3.14"}
-  "ocaml" {>= "4.14.1"}
+  "ocaml" {>= "5.3.0"}
   "typed-sql-schema" {= version}
   "typed-sql-ppx" {= version}
   "base"
   "yojson"
-  "ppxlib" {>= "0.30.0"}
+  "ppxlib" {>= "0.36.0"}
   "ppx_let"
   "pgocaml" {>= "4.3.0"}
   "ppx_expect" {with-test}

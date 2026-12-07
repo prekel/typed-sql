@@ -4,6 +4,7 @@
 adapters typed-sql. Сборка и LSP не подключаются к PostgreSQL. Здесь используется
 кеш Prepare/Describe. Используйте одинаковую версию ядра, schema, PPX,
 online-инструмента и выбранного adapter. API остаётся экспериментальным.
+Пакету нужен OCaml 5.3 или новее.
 
 - `[%pgsql.query "..."]` → `Result_query.t`, scalar или tuple.
 - `[%pgsql.query.object "..."]` → `Result_query.t`, объект с методами полей.
