@@ -49,8 +49,10 @@ Statement с runtime input. [Подключение, static input и мигра�
 ## Установка из GitHub
 
 Все девять пакетов находятся в одном репозитории и требуют одинаковую версию.
-Скрипт ниже устанавливает текущий релиз `v0.6.2`, а если пакеты уже установлены —
-обновляет их до этой версии, предварительно заменяя существующие pin:
+Скрипт устанавливает `v0.6.3` и обновляет существующие pin до этой версии.
+Для установки всех девяти пакетов нужен OCaml 5.3 или новее. На OCaml
+от 4.14.1 до 5.2 включительно удалите из списка `typed-sql-pgocaml-ppx`
+и `typed-sql-ppx`.
 
 <!-- $MDX skip -->
 ```bash
@@ -66,7 +68,7 @@ typed_sql_packages=(
   typed-sql-ppx
 )
 for package in "${typed_sql_packages[@]}"; do
-  opam pin add -yn "$package" 'git+https://github.com/prekel/typed-sql.git#v0.6.2'
+  opam pin add -yn "$package" 'git+https://github.com/prekel/typed-sql.git#v0.6.3'
 done
 opam install "${typed_sql_packages[@]}"
 ```
