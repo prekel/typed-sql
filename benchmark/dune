@@ -4,6 +4,18 @@
  (libraries base typed-sql unix))
 
 (executable
+ (name query_cache_bench)
+ (modules query_cache_bench)
+ (libraries
+  base
+  unix
+  yojson
+  ppxlib
+  typed-sql-schema
+  typed-sql-ppx.cache
+  typed-sql-pgocaml-ppx))
+
+(executable
  (name execution_bench)
  (modules execution_bench)
  (libraries

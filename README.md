@@ -820,6 +820,19 @@ Benchmark compiler для маленького запроса и shapes с 20/10
 opam exec -- dune exec benchmark/query_bench.exe
 ```
 
+Загрузка query cache и запуск embedded PPX в отдельном процессе измеряются без БД:
+
+<!-- $MDX skip -->
+```sh
+opam exec -- python3 benchmark/query_cache_bench.py
+opam exec -- python3 benchmark/query_cache_bench.py \
+  --cache ppx/test/query_cache/queries.json --output _build/query-cache-fixture
+```
+
+Методика, команды для собственного кеша и результаты сохранены в
+[отчёте](doc/query_cache_benchmark.md). Полная матрица создаёт данные в
+`_build/query-cache-bench/` и использует Python 3 из стандартного окружения.
+
 SQLite integration tests используют `sqlite3::memory:`. Отдельный
 `make test-postgres` создаёт временный кластер PostgreSQL 15–18 на локальном Unix
 socket, запускает Caqti и PG'OCaml integration tests, включая общие SQL golden
