@@ -7,10 +7,40 @@ module Local_timestamp = Typed_sql_private.Local_timestamp
 module Interval = Typed_sql_private.Interval
 module Pg_array = Typed_sql_private.Pg_array
 module Db_type = Typed_sql_private.Db_type
+
+module Epoch = struct
+  include Typed_sql_private.Epoch
+
+  module Timestamptz = struct
+    type t = int64
+
+    let db_type =
+      Db_type.map
+        ~name:"epoch us (timestamptz)"
+        ~encode:of_microseconds
+        ~decode:to_microseconds
+        Db_type.timestamp
+    ;;
+  end
+
+  module Local_utc = struct
+    type t = int64
+
+    let db_type =
+      Db_type.map
+        ~name:"epoch us (local UTC)"
+        ~encode:local_utc_of_microseconds
+        ~decode:microseconds_of_local_utc
+        Db_type.Postgresql.local_timestamp
+    ;;
+  end
+end
+
 module Table = Typed_sql_private.Table
 module Column = Typed_sql_private.Column
 module Table_ref = Typed_sql_private.Table_ref
 module Nullable_table_ref = Typed_sql_private.Nullable_table_ref
+module Column_filter = Typed_sql_private.Column_filter
 module Condition = Typed_sql_private.Condition
 module Expr = Typed_sql_private.Expr
 module Optional_parameter = Typed_sql_private.Optional_parameter

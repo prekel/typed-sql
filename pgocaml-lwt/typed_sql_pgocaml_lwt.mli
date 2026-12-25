@@ -3,7 +3,9 @@ open! Base
 (** Execute compiled typed SQL through PG'OCaml using Lwt. Parameters are sent
     separately from SQL, and result rows are decoded from the query projection.
     Connections must use ISO [DateStyle] for date and timestamp results,
-    including array elements. The adapter does not change session settings. *)
+    including array elements. The adapter does not change session settings.
+    Timestamp parameters retain microseconds. Values with sub-microsecond
+    precision are rejected before execution. *)
 
 (** The concrete PG'OCaml implementation used by this adapter. *)
 module Pgocaml : PGOCaml_generic.PGOCAML_GENERIC with type 'a monad = 'a Lwt.t

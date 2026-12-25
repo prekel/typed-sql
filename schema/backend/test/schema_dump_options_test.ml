@@ -196,3 +196,67 @@ let%test_module "table selection" =
     ;;
   end)
 ;;
+
+let%test_module "dump selectors" =
+  (module struct
+    let table schema name =
+      Schema_ir.table
+        ~schema:(identifier schema)
+        ~name:(identifier name)
+        ~columns:
+          [ Schema_ir.column ~name:(identifier "id") ~db_type:Int ~nullable:false () ]
+        ()
+    ;;
+
+    let schema =
+      Schema_ir.v
+        [ table "z" "one"
+        ; table "a.b" "one"
+        ; table "z" "two"
+        ; table "z" "one"
+        ; table "z" {|A\B*|}
+        ; table "z" "oneone"
+        ; table "z" "ONe"
+        ]
+    ;;
+
+    let select args =
+      let options = Options.parse_args args |> Result.ok |> Option.value_exn in
+      let result = Options.select_tables options schema |> Result.ok_or_failwith in
+      Schema_ir.tables result
+      |> List.map ~f:(fun t -> Identifier.to_string (Schema_ir.table_name t))
+    ;;
+
+    let%test "overlapping patterns are case sensitive, anchored and sorted" =
+      List.equal
+        String.equal
+        (select
+           [ "--include-table-pattern"
+           ; "z.*one"
+           ; "--include-table-pattern"
+           ; "z.one*"
+           ; "--include-schema"
+           ; {|"a.b"|}
+           ])
+        [ "one"; "one"; "oneone" ]
+    ;;
+
+    let%test "quoted backslash and star" =
+      List.equal
+        String.equal
+        (select [ "--include-table-pattern"; {|z.A\\B\*|} ])
+        [ {|A\B*|} ]
+    ;;
+
+    let%test "strict selectors match before exclusions" =
+      List.is_empty
+        (select
+           [ "--strict"; "--include-table-pattern"; "z.t*"; "--exclude-table"; "z.two" ])
+    ;;
+
+    let%test "an unmatched selector does not select all tables" =
+      List.is_empty
+        (select [ "--include-schema"; "absent"; "--include-table-pattern"; "z.no*" ])
+    ;;
+  end)
+;;

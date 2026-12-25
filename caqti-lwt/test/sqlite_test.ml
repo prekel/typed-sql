@@ -2023,6 +2023,14 @@ let run conn =
     | Ok (value, _, _) -> value
     | Error _ -> failwith "invalid test timestamp"
   in
+  let* sub_ms =
+    Typed_sql_caqti_lwt.fetch_one
+      ~conn
+      (Query.select_one (Expr.constant Epoch.Timestamptz.db_type 1L))
+  in
+  (match sub_ms with
+   | Error (Adapter.Codec "not a whole millisecond") -> ()
+   | _ -> failwith "SQLite timestamp would lose microseconds");
   let timestamp_insert =
     Insert.(
       into Event.table

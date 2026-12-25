@@ -1,14 +1,19 @@
 open! Base
 
-(** Dump-tool inputs. Table filters use exact validated [(schema, table)]
-    names; the URI may be supplied by the caller's environment instead. *)
+(** A schema or qualified table glob parsed by [parse_args]. *)
+type selector
+
+(** Shared options for live catalog dumps. *)
 type options =
   { uri : string option
     (** Explicit database URI, or [None] when not supplied on the command line. *)
   ; included_tables : (Typed_sql.Identifier.t * Typed_sql.Identifier.t) list
-    (** Exact validated schema/table pairs to retain; an empty list selects all tables. *)
+    (** Exact validated schema/table pairs to retain; combined with [selectors]. *)
   ; excluded_tables : (Typed_sql.Identifier.t * Typed_sql.Identifier.t) list
     (** Exact validated schema/table pairs to omit from the dump. *)
+  ; selectors : selector list
+  ; strict : bool
+  ; output : string option
   }
 
 (** A requested help message or invalid command-line usage. Neither is
@@ -35,3 +40,18 @@ val filter_tables
   -> excluded_tables:(Typed_sql.Identifier.t * Typed_sql.Identifier.t) list
   -> Typed_sql_schema.Schema_ir.t
   -> (Typed_sql_schema.Schema_ir.t, string) Result.t
+
+(** Validate exact names against the original catalog. In strict mode
+    each schema and pattern must match before exclusions. The result is
+    unique and sorted by the byte strings of schema and table name. *)
+val select_tables
+  :  options
+  -> Typed_sql_schema.Schema_ir.t
+  -> (Typed_sql_schema.Schema_ir.t, string) Result.t
+
+(** Shared CLI entry point. The callback receives only the connection URI.
+    File output is replaced atomically after successful selection. *)
+val main
+  :  program:string
+  -> dump:(string -> (Typed_sql_schema.Schema_ir.t, string) Result.t)
+  -> unit

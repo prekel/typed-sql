@@ -24,6 +24,7 @@
  (deps
   schema_codegen_cli_test.sh
   schema_fixture.json
+  epoch_schema.json
   generated_schema.ml
   schema_type_rules.json
   ../../.ocamlformat)
@@ -49,3 +50,23 @@
   zarith)
  (preprocess
   (pps ppx_let)))
+
+(rule
+ (target epoch_schema.ml)
+ (action
+  (with-stdout-to
+   %{target}
+   (run
+    %{exe:../../bin/typed_sql_codegen.exe}
+    --type-rules
+    %{dep:epoch_rules.json}
+    %{dep:epoch_schema.json}))))
+
+(library
+ (name typed_sql_epoch_tests)
+ (optional)
+ (modules epoch_schema epoch_schema_test)
+ (libraries base typed-sql typed-sql-schema)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect ppx_let)))

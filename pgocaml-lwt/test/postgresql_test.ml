@@ -308,7 +308,7 @@ let uuid_exn value =
 
 let test_codecs conn =
   let date = date_exn "2024-02-29" in
-  let timestamp = timestamp_exn "2024-02-29T12:34:56Z" in
+  let timestamp = timestamp_exn "2024-02-29T12:34:56.123456Z" in
   let uuid = uuid_exn "123e4567-e89b-12d3-a456-426614174000" in
   let bytes = Bytes.of_string "a\000b\\c" in
   let insert =
@@ -1065,6 +1065,12 @@ let main () =
        let* () = test_positive_infinite_date conn in
        let* () = test_negative_infinite_date conn in
        let* () = test_finite_date_bounds conn in
+       let* () =
+         Typed_sql_epoch_integration.test
+           { exec_sql = exec_sql conn
+           ; run = (fun statement -> Adapter.run ~conn statement () >>= or_fail)
+           }
+       in
        let* () = test_codecs conn in
        let* () = test_rich_types conn in
        let* () = test_transactions conn in

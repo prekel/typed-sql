@@ -83,6 +83,11 @@ coverage-mega:
 .PHONY: release-check
 release-check: check
 	git diff --check
+	$(MAKE) production-install-check
+
+.PHONY: production-install-check
+production-install-check:
+	./scripts/production_install_check.sh "$(OCAML_VERSION)"
 
 .PHONY: clean
 clean:

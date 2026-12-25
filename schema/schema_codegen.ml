@@ -418,7 +418,24 @@ let type_module_names types =
 let rec type_source ~rules ~types ~column typ =
   let sql_type = sql_type_name typ in
   match find_rule rules ~sql_type ~column with
-  | Some rule -> Ok (rule.module_path ^ ".t", rule.module_path ^ ".db_type")
+  | Some rule ->
+    let open Result.Let_syntax in
+    let%map path =
+      match rule.module_path, typ with
+      | "Typed_sql.Epoch.Local_utc", Schema_ir.Timestamp_without_timezone ->
+        Ok "Typed_sql_codegen.Epoch.Local_utc"
+      | "Typed_sql.Epoch.Timestamptz", Schema_ir.Timestamp ->
+        Ok "Typed_sql_codegen.Epoch.Timestamptz"
+      | ("Typed_sql.Epoch.Local_utc" | "Typed_sql.Epoch.Timestamptz"), _ ->
+        Error
+          (`Mismatch
+              (rule.module_path
+               ^ " cannot represent "
+               ^ sql_type
+               ^ Option.value_map column ~default:"" ~f:(fun name -> " for " ^ name)))
+      | path, _ -> Ok path
+    in
+    path ^ ".t", path ^ ".db_type"
   | None ->
     (match typ with
      | Schema_ir.Bool -> Ok ("bool", "Typed_sql_codegen.Db_type.bool")
@@ -449,8 +466,8 @@ let rec type_source ~rules ~types ~column typ =
         | Some name ->
           let path = "Typed_sql_generated_types." ^ name in
           Ok (path ^ ".t", path ^ ".db_type")
-        | None -> Error sql_type)
-     | Named _ | Unsupported _ -> Error sql_type)
+        | None -> Error (`Unsupported sql_type))
+     | Named _ | Unsupported _ -> Error (`Unsupported sql_type))
 ;;
 
 let quoted value = Printf.sprintf "%S" (Identifier.to_string value)
@@ -526,8 +543,10 @@ let generate_type_module ~rules ~types typ =
   | Schema_ir.Domain { schema; name; base } ->
     let%map base_type, base_descriptor =
       type_source ~rules ~types ~column:None base
-      |> Result.map_error ~f:(fun sql_type ->
-        Invalid_rules ("unsupported domain base type " ^ sql_type))
+      |> Result.map_error ~f:(function
+        | `Mismatch message -> Invalid_rules message
+        | `Unsupported sql_type ->
+          Invalid_rules ("unsupported domain base type " ^ sql_type))
     in
     String.concat
       [ "  module "
@@ -569,8 +588,11 @@ let generate_table ~rules ~types ~module_name (table : Schema_ir.table) =
              ^ Identifier.to_string column.name
            in
            type_source ~rules ~types ~column:(Some column_name) column.db_type
-           |> Result.map_error ~f:(fun database_type ->
-             Unsupported_type { table = table.name; column = column.name; database_type })
+           |> Result.map_error ~f:(function
+             | `Mismatch message -> Invalid_rules message
+             | `Unsupported database_type ->
+               Unsupported_type
+                 { table = table.name; column = column.name; database_type })
            |> Result.map ~f:(fun (ocaml_type, descriptor) ->
              column, name, ocaml_type, descriptor)))
     in

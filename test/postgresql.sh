@@ -176,6 +176,63 @@ PGDATABASE=typed_sql_schema_fixture_test \
   dune exec --root . caqti-lwt/schema/test/postgresql_schema_test.exe
 PGDATABASE=typed_sql_schema_fixture_test \
   dune exec --root . schema-pgocaml-lwt/test/postgresql_schema_test.exe
+PGDATABASE=typed_sql_schema_fixture_test \
+  "$pg_bindir/psql" -X -v ON_ERROR_STOP=1 <<'SQL' >/dev/null
+CREATE SCHEMA "a.b";
+CREATE TABLE "a.b"."Mixed.*""_%" (id int);
+CREATE TABLE "a.b"."other" (id int);
+CREATE TABLE public.filter_required (id int);
+SQL
+
+check_dump_error() {
+  local expected_status="$1" expected="$2" status=0
+  shift 2
+  PGDATABASE=typed_sql_schema_fixture_test dune exec --root . "$dumper" -- \
+    --output "$snapshot" "$@" > "$workdir/output" 2> "$workdir/error" || status=$?
+  test "$status" -eq "$expected_status"
+  test ! -s "$workdir/output"
+  grep -Fq "$expected" "$workdir/error"
+  cmp "$snapshot" "$snapshot.saved"
+}
+
+dumpers=(caqti-lwt/schema/typed_sql_schema_dump.exe schema-pgocaml-lwt/typed_sql_pgocaml_schema_dump.exe)
+for dumper in "${dumpers[@]}"; do
+  snapshot="$workdir/$(basename "$dumper").json"
+  PGDATABASE=typed_sql_schema_fixture_test dune exec --root . "$dumper" -- \
+    --strict --include-schema archive --include-table-pattern 'public.filter_*' \
+    --include-table-pattern 'public.f*parent' --include-table public.filter_required \
+    --include-table-pattern '"a.b"."Mixed.\*""_%"' --exclude-table public.advanced \
+    --output "$snapshot"
+  python3 - "$snapshot" <<'PY'
+import json, sys
+tables = json.load(open(sys.argv[1]))["tables"]
+assert [(t["schema"], t["name"]) for t in tables] == [
+    ("a.b", 'Mixed.*"_%'),
+    ("archive", "filter_parent"),
+    ("public", "filter_child"),
+    ("public", "filter_parent"),
+    ("public", "filter_required"),
+]
+PY
+  cp "$snapshot" "$snapshot.saved"
+  check_dump_error 1 'table pattern matched no tables: public.No*' \
+    --strict --include-schema archive --include-table-pattern 'public.No*'
+  check_dump_error 1 'schema matched no tables: absent' --include-schema absent --strict
+  check_dump_error 2 'Usage:' --include-table-pattern 'public.broken\'
+  PGDATABASE=typed_sql_schema_fixture_test dune exec --root . "$dumper" -- \
+    --include-table-pattern 'public.NONE*' > "$workdir/empty.json"
+  python3 -c 'import json,sys; assert json.load(sys.stdin)["tables"] == []' < "$workdir/empty.json"
+done
+diff -u "$workdir/typed_sql_schema_dump.exe.json" "$workdir/typed_sql_pgocaml_schema_dump.exe.json"
+
+PGDATABASE=typed_sql_schema_fixture_test \
+  "$pg_bindir/psql" -X -v ON_ERROR_STOP=1 -c 'DROP TABLE public.filter_required' >/dev/null
+for dumper in "${dumpers[@]}"; do
+  snapshot="$workdir/$(basename "$dumper").json"
+  check_dump_error 1 'included table not found: public.filter_required' \
+    --strict --include-table-pattern 'public.filter_*' --include-table public.filter_required
+done
+
 dune exec --root . caqti-lwt/test/postgresql_test.exe
 TYPED_SQL_PG_EXPECT=1 dune build --root . @runtest-typed_sql_postgresql_expect_tests
 dune exec --root . caqti-lwt/test/insert_select_test.exe -- --postgres

@@ -278,7 +278,16 @@ let rec pg_text_encode : type a. a t -> a -> (string, string) Result.t =
        done;
        Ok (Buffer.contents buffer)
      | Date_type -> Ok (Date.to_string value)
-     | Timestamp_type -> Ok (Ptime.to_rfc3339 value)
+     | Timestamp_type ->
+       let open Result.Let_syntax in
+       let%map us = Epoch.to_microseconds value in
+       let frac_s =
+         if Int64.(us % 1_000_000L = 0L) then
+           0
+         else
+           6
+       in
+       Ptime.to_rfc3339 ~frac_s value
      | Uuid_type -> Ok (Uuid.to_string value)
      | Named_type { repr; _ } -> pg_text_encode repr value
      | Array_type element -> Pg_array.to_string ~encode:(pg_text_encode element) value
@@ -344,9 +353,24 @@ let rec pg_text_decode : type a. a t -> string -> (a, string) Result.t =
          Error "unsupported bytea array output"
      | Date_type -> required (Date.of_string source) "invalid date"
      | Timestamp_type ->
-       (match Ptime.of_rfc3339 source with
-        | Ok (value, _, _) -> Ok value
-        | Error _ -> Error "invalid timestamptz")
+       (* Ptime truncates digits beyond picoseconds. Check the original
+          fraction before parsing so even a smaller remainder is rejected. *)
+       let rec exact index =
+         if Int.(index >= String.length source) || not (Char.is_digit source.[index]) then
+           true
+         else
+           Char.equal source.[index] '0' && exact (index + 1)
+       in
+       if Int.(String.length source > 26) && Char.equal source.[19] '.' && not (exact 26)
+       then
+         Error "sub-microsecond precision"
+       else (
+         match
+           Ptime.of_rfc3339 source
+         with
+         | Ok (value, _, _) ->
+           Result.map (Epoch.to_microseconds value) ~f:(fun _ -> value)
+         | Error _ -> Error "invalid timestamptz")
      | Uuid_type -> required (Uuid.of_string source) "invalid UUID"
      | Named_type { repr; _ } -> pg_text_decode repr source
      | Array_type element -> Pg_array.of_string ~decode:(pg_text_decode element) source

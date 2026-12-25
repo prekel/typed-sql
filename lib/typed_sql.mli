@@ -366,6 +366,42 @@ module Db_type : sig
   val name : 'a t -> string
 end
 
+(** Exact Unix epoch conversions for finite years 0001..9999 UTC.
+    Calendar conversions explicitly interpret the local clock as UTC. *)
+module Epoch : sig
+  val of_microseconds : int64 -> (Ptime.t, string) Result.t
+
+  (** Rejects fractional microseconds. *)
+  val to_microseconds : Ptime.t -> (int64, string) Result.t
+
+  val local_utc_of_microseconds : int64 -> (Local_timestamp.t, string) Result.t
+  val microseconds_of_local_utc : Local_timestamp.t -> (int64, string) Result.t
+
+  (** Checked unit conversion only. Timestamp range is checked by the codec. *)
+  val microseconds_of_milliseconds : int64 -> (int64, string) Result.t
+
+  (** Rejects any non-zero remainder, including for negative epochs. *)
+  val milliseconds_of_microseconds : int64 -> (int64, string) Result.t
+
+  (** Inclusive whole milliseconds to half-open microsecond bounds.
+      Both endpoints must be representable timestamps. *)
+  val millisecond_range : first:int64 -> last:int64 -> (int64 * int64, string) Result.t
+
+  (** Type-rule module for [timestamp with time zone]. *)
+  module Timestamptz : sig
+    type t = int64
+
+    val db_type : t Db_type.t
+  end
+
+  (** Type-rule module for [timestamp without time zone] interpreted as UTC. *)
+  module Local_utc : sig
+    type t = int64
+
+    val db_type : t Db_type.t
+  end
+end
+
 (** Typed table descriptors. *)
 module Table : sig
   (** A table descriptor. The phantom row type distinguishes schemas at compile
@@ -391,6 +427,14 @@ module Column : sig
   (** A column tied to a table's phantom row type. ['base] is the non-null SQL
       value type and ['value] is the value read from a regular table reference. *)
   type ('row, 'base, 'value) t
+
+  (** Hide the base type while retaining the row and the type relationship
+      between the base descriptor and values read from the column. *)
+  type 'row packed = private
+    | Required : ('row, 'a, 'a) t -> 'row packed
+    | Nullable : ('row, 'a, 'a option) t -> 'row packed
+
+  val pack : ('row, 'base, 'value) t -> 'row packed
 
   (** Construct a non-nullable column descriptor. *)
   val v : 'row Table.t -> Identifier.t -> 'a Db_type.t -> ('row, 'a, 'a) t
@@ -479,6 +523,29 @@ module Condition : sig
     (** SQL disjunction. *)
     val ( ||. ) : 'requirements t -> 'requirements t -> 'requirements t
   end
+end
+
+(** Resolve external fields before building a query. *)
+module Column_filter : sig
+  type error =
+    | Unknown_field
+    | Invalid_operator
+    | Invalid_value of string
+    | Unsupported_type of string
+
+  (** Exact, case-sensitive lookup in [fields]. The operators [=], [<>],
+      [<], [<=], [>] and [>=] require a value in PostgreSQL text format.
+      Booleans support only equality and inequality. [IS NULL] and
+      [IS NOT NULL] require a nullable column and no value.
+      Scalar maps use their own decoder and the ordering of their SQL
+      representation. Arbitrary named types and arrays are unsupported.
+      The returned callback can be passed directly to [Query.where]. *)
+  val predicate
+    :  fields:(string * 'row Column.packed) list
+    -> field:string
+    -> op:string
+    -> value:string option
+    -> ('row Table_ref.t -> 'r Condition.t, error) Result.t
 end
 
 (** Typed scalar SQL expressions and comparisons. Compilation checks the SQL

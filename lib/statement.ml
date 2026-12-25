@@ -849,7 +849,9 @@ let rec encode_diagnostic_value
     Result.map (Db_type.pg_text_encode db_type value) ~f:(fun value ->
       Encoded value, "BLOB")
   | Date -> encoded (Date.to_string value) "TEXT"
-  | Timestamp -> encoded (Ptime.to_rfc3339 value) "TEXT"
+  | Timestamp ->
+    Result.map (Db_type.pg_text_encode db_type value) ~f:(fun value ->
+      Encoded value, "TEXT")
   | Uuid -> encoded (Uuid.to_string value) "TEXT"
   | Named { repr; _ } -> encode_diagnostic_value dialect repr value
   | Array { encode; _ } ->

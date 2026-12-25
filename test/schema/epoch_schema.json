@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "tables": [{
+    "schema": "public",
+    "name": "time_samples",
+    "columns": [
+      { "name": "instant", "db_type": { "kind": "timestamp" }, "nullable": false, "default": null, "generated": false, "primary_key_position": null },
+      { "name": "wall", "db_type": { "kind": "timestamp_without_timezone" }, "nullable": true, "default": null, "generated": false, "primary_key_position": null }
+    ],
+    "foreign_keys": [],
+    "unique_constraints": []
+  }]
+}

@@ -210,7 +210,10 @@ module Make (P : PGOCaml_generic.PGOCAML_GENERIC with type 'a monad = 'a Lwt.t) 
     | Text -> Ok (Some (Pgocaml.string_of_string value))
     | Bytes -> Ok (Some (Pgocaml.string_of_bytea (Bytes.to_string value)))
     | Date -> Ok (Some (date_to_string value))
-    | Timestamp -> Ok (Some (Ptime.to_rfc3339 value))
+    | Timestamp ->
+      Result.map
+        (Typed_sql.Db_type.Postgresql.encode_text Typed_sql.Db_type.timestamp value)
+        ~f:Option.some
     | Uuid -> Ok (Some (Pgocaml.string_of_uuid value))
     | Named { repr; _ } -> encode repr value
     | Array { encode; _ } -> Result.map (encode value) ~f:Option.some
@@ -274,9 +277,7 @@ module Make (P : PGOCaml_generic.PGOCAML_GENERIC with type 'a monad = 'a Lwt.t) 
            ("date: expected a finite ISO date in years 0000..9999; unsupported value "
           ^ value))
     | Timestamp, Some value ->
-      (match Ptime.of_rfc3339 value with
-       | Ok (value, _, _) -> Ok value
-       | Error _ -> Error ("timestamp: invalid RFC 3339 value " ^ value))
+      Typed_sql.Db_type.Postgresql.decode_text Typed_sql.Db_type.timestamp value
     | Uuid, Some value ->
       (match Typed_sql.Uuid.of_string (Pgocaml.uuid_of_string value) with
        | Some uuid -> Ok (Typed_sql.Uuid.to_string uuid)

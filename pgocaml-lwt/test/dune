@@ -7,6 +7,7 @@
   pgocaml
   typed-sql
   typed-sql-pgocaml-lwt
+  typed_sql_epoch_integration
   typed_sql_schema_test_codecs
   yojson
   ipaddr

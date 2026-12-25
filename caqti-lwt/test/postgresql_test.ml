@@ -2204,6 +2204,12 @@ let main () =
       let* () = Date_boundary.test_negative_infinity conn in
       let* () = Date_boundary.test_lower_bound conn in
       let* () = Date_boundary.test_upper_bound conn in
+      let* () =
+        Typed_sql_epoch_integration.test
+          { exec_sql = (fun sql -> Connection.exec (direct sql) () |> or_fail)
+          ; run = (fun statement -> Adapter.run ~conn statement () >>= adapter_or_fail)
+          }
+      in
       let* () = postgres_only conn in
       run_goldens ~postgresql:true conn)
   in

@@ -4,7 +4,10 @@ open! Base
     selects the SQL dialect from the connection and preserves bound parameters
     and projection decoding from [Typed_sql]. PostgreSQL date and timestamp
     text decoding requires ISO [DateStyle], including array elements and
-    [Typed_sql.Local_timestamp] codecs. The adapter does not change [DateStyle]. *)
+    [Typed_sql.Local_timestamp] codecs. The adapter does not change [DateStyle].
+    The driver must be able to bind a [Ptime.t] parameter exactly. Finer
+    precision than microseconds on PostgreSQL or milliseconds on SQLite
+    produces a [Codec] error. *)
 
 (** Portable integrity categories shared with the core DSL. *)
 type constraint_kind = Typed_sql.Constraint_error.kind =

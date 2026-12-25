@@ -4,6 +4,8 @@
   assignment_test
   capability_test
   constraint_error_test
+  column_filter_test
+  epoch_test
   boundary_regression_test
   sql_validation_regression_test
   dialect_choice_test

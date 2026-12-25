@@ -49,7 +49,7 @@ Statement с runtime input. [Подключение, static input и мигра�
 ## Установка из GitHub
 
 Все девять пакетов находятся в одном репозитории и требуют одинаковую версию.
-Скрипт устанавливает `v0.6.3` и обновляет существующие pin до этой версии.
+Скрипт устанавливает `v0.7.0` и обновляет существующие pin до этой версии.
 Для установки всех девяти пакетов нужен OCaml 5.3 или новее. На OCaml
 от 4.14.1 до 5.2 включительно удалите из списка `typed-sql-pgocaml-ppx`
 и `typed-sql-ppx`.
@@ -68,7 +68,7 @@ typed_sql_packages=(
   typed-sql-ppx
 )
 for package in "${typed_sql_packages[@]}"; do
-  opam pin add -yn "$package" 'git+https://github.com/prekel/typed-sql.git#v0.6.3'
+  opam pin add -yn "$package" 'git+https://github.com/prekel/typed-sql.git#v0.7.0'
 done
 opam install "${typed_sql_packages[@]}"
 ```
@@ -640,7 +640,7 @@ let insert_in_transaction conn =
 
 <!-- $MDX skip -->
 ```sh
-typed-sql-schema-dump --exclude-table public.audit postgresql:// > schema.json
+typed-sql-schema-dump --exclude-table public.audit --output schema.json postgresql://
 typed-sql-codegen --type-rules type-rules.json schema.json > schema.ml
 ```
 
@@ -650,7 +650,7 @@ typed-sql-codegen --type-rules type-rules.json schema.json > schema.ml
 
 <!-- $MDX skip -->
 ```sh
-typed-sql-pgocaml-schema-dump --exclude-table public.audit postgresql:// > schema.json
+typed-sql-pgocaml-schema-dump --exclude-table public.audit --output schema.json postgresql://
 ```
 
 Оба дампера можно вызвать без URI: по умолчанию используется `postgresql://`
@@ -659,16 +659,18 @@ port, user, password и имя базы, а также `?host=/path/to/socket` �
 остальные URI-параметры возвращают явную ошибку.
 Dump фильтрует результат introspection перед записью snapshot; сам запрос
 каталогов PostgreSQL по-прежнему видит всю доступную схему.
-`--include-table SCHEMA.TABLE` оставляет только перечисленные таблицы;
-без этого параметра выбираются все таблицы. `--exclude-table SCHEMA.TABLE`
-убирает таблицы из выбранного набора. Оба параметра можно повторять
-в dump и codegen; исключение имеет приоритет. Например:
+Дампер и генератор принимают повторяемые `--include-table SCHEMA.TABLE`
+и `--exclude-table SCHEMA.TABLE`. Дампер также объединяет точные имена с
+`--include-schema SCHEMA` и `--include-table-pattern 'SCHEMA.prefix*'`.
+Без включающих аргументов выбираются все пользовательские таблицы.
+Исключения применяются последними. У дампера `--strict` требует совпадений
+для каждой схемы и маски, а `--output` сохраняет предыдущий файл при ошибке.
 
 <!-- $MDX skip -->
 ```sh
 typed-sql-pgocaml-schema-dump \
   --include-table public.users \
-  --include-table public.orders > schema.json
+  --include-table public.orders --output schema.json
 typed-sql-codegen schema.json > schema.ml
 ```
 
@@ -739,9 +741,11 @@ timestamp без часового пояса и остальные именов�
 Для enum и domain generator создаёт отдельные модули; для массива сохраняет
 размерности, границы и `NULL`-элементы. Для `inet`, `geometry`, `rational` и
 других типов без встроенного codec настройте правила генератора. Ими же можно
-переопределить базовый SQL-тип или конкретную колонку, например представить
-`timestamp without time zone` как прикладной `float` с собственным
-`Db_type.map`. Формат правил описан в
+изменить представление отдельной колонки или всех колонок одного SQL-типа.
+Для точных микросекунд Unix в `int64` доступны `Typed_sql.Epoch.Timestamptz`
+и `Typed_sql.Epoch.Local_utc`. Второй вариант предполагает календарное время UTC.
+См. [пример выбора колонки через Column.pack и сравнения времени](doc/column_filters_and_time.md).
+Формат правил описан в
 [doc/schema_snapshot.md](doc/schema_snapshot.md). Неизвестный тип без правила
 вызывает ошибку генерации.
 
@@ -796,6 +800,12 @@ make coverage
 make coverage-all
 make coverage-mega
 ```
+
+`make release-check` включает `make production-install-check`. Эта цель
+проверяет установку всех девяти пакетов через opam без `--with-test` и
+`--with-dev-setup`. Для GraphQL, SQL PPX со схемами и адаптеров создаются
+отдельные временные switch с версией OCaml из `OCAML_VERSION` (по умолчанию
+5.5.2). После проверки скрипт удаляет эти switch.
 
 Для сборки и тестов пакетов без SQL PPX на OCaml 4.14.1 выполните следующие команды.
 

@@ -4,7 +4,7 @@
 
 (name typed-sql)
 
-(version 0.6.3)
+(version 0.7.0)
 
 (generate_opam_files true)
 
@@ -118,7 +118,8 @@
   ppx_let
   (ppx_expect :with-test)
   (ipaddr :with-test)
-  (zarith :with-test))
+  (zarith :with-test)
+  (ocamlformat (and (= 0.29.0) :with-test)))
  (tags
   (database sql schema codegen)))
 

@@ -52,7 +52,7 @@ WHERE tc.constraint_type = 'PRIMARY KEY'
 ON pk.table_schema = c.table_schema
  AND pk.table_name = c.table_name
  AND pk.column_name = c.column_name
-WHERE c.table_schema NOT IN ('pg_catalog', 'information_schema')
+WHERE c.table_schema <> 'information_schema' AND left(c.table_schema, 3) <> 'pg_'
 AND tables.table_type = 'BASE TABLE'
 ORDER BY c.table_schema, c.table_name, c.ordinal_position|}
 ;;
@@ -65,7 +65,7 @@ FROM pg_catalog.pg_attribute AS a
 JOIN pg_catalog.pg_class AS rel ON rel.oid = a.attrelid
 JOIN pg_catalog.pg_namespace AS ns ON ns.oid = rel.relnamespace
 WHERE rel.relkind IN ('r', 'p') AND a.attnum > 0 AND NOT a.attisdropped
-AND ns.nspname NOT IN ('pg_catalog', 'information_schema')
+AND ns.nspname <> 'information_schema' AND left(ns.nspname, 3) <> 'pg_'
 ORDER BY ns.nspname, rel.relname, a.attnum|}
 ;;
 
@@ -107,7 +107,7 @@ ON col.attrelid = con.conrelid AND col.attnum = key.attnum
 JOIN pg_catalog.pg_attribute AS target_col
 ON target_col.attrelid = con.confrelid AND target_col.attnum = key.target_attnum
 WHERE con.contype = 'f'
-AND ns.nspname NOT IN ('pg_catalog', 'information_schema')
+AND ns.nspname <> 'information_schema' AND left(ns.nspname, 3) <> 'pg_'
 AND rel.relkind IN ('r', 'p')
 ORDER BY ns.nspname, rel.relname, con.conname, key.ordinality|}
 ;;
@@ -130,7 +130,7 @@ JOIN pg_catalog.pg_attribute AS col
 WHERE i.indisunique AND NOT i.indisprimary AND i.indisvalid
 AND i.indpred IS NULL AND i.indexprs IS NULL
 AND rel.relkind IN ('r', 'p')
-AND ns.nspname NOT IN ('pg_catalog', 'information_schema')
+AND ns.nspname <> 'information_schema' AND left(ns.nspname, 3) <> 'pg_'
 ORDER BY ns.nspname, rel.relname, idx.relname, key.ordinality|}
 ;;
 

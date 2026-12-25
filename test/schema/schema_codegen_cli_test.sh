@@ -185,3 +185,8 @@ JSON
 expect_failure 1 'typed-sql-codegen:' --type-rules "$test_dir/missing.json" schema_fixture.json
 "$codegen" --help > "$test_dir/help"
 grep -Fq 'Usage:' "$test_dir/help"
+
+cat > "$test_dir/wrong_epoch.json" <<'JSON'
+{"version":1,"rules":[{"priority":0,"sql_type":"timestamp without time zone","column":null,"module":"Typed_sql.Epoch.Timestamptz"}]}
+JSON
+expect_failure 1 'Typed_sql.Epoch.Timestamptz cannot represent timestamp without time zone' --type-rules "$test_dir/wrong_epoch.json" epoch_schema.json

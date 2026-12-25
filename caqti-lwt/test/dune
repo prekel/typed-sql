@@ -66,6 +66,7 @@
   typed-sql-caqti-lwt
   typed_sql_expect_tests
   typed_sql_test_support
+  typed_sql_epoch_integration
   typed_sql_schema_test_codecs
   yojson
   ipaddr

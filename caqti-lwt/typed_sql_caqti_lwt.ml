@@ -373,15 +373,18 @@ type 'a caqti_codec =
       -> 'a caqti_codec
 
 let rec caqti_codec
-  : type a. ?for_result:bool -> a Typed_sql_backend.Db_type.t -> a caqti_codec
+  : type a.
+    parameter_dialect:Typed_sql.Dialect.t option
+    -> a Typed_sql_backend.Db_type.t
+    -> a caqti_codec
   =
-  fun ?(for_result = false) db_type ->
+  fun ~parameter_dialect db_type ->
   match Typed_sql_backend.Db_type.view db_type with
   | Bool ->
     Caqti_codec
       { row_type = T.Row_type.bool; encode = Result.return; decode = Result.return }
   | Int ->
-    if for_result then
+    if Option.is_none parameter_dialect then
       Caqti_codec
         { row_type = T.Row_type.int64
         ; encode = (fun value -> Ok (Int64.of_int value))
@@ -434,7 +437,19 @@ let rec caqti_codec
       { row_type = T.Row_type.pdate; encode = Result.return; decode = Result.return }
   | Timestamp ->
     Caqti_codec
-      { row_type = T.Row_type.ptime; encode = Result.return; decode = Result.return }
+      { row_type = T.Row_type.ptime
+      ; encode =
+          (fun t ->
+            let open Result.Let_syntax in
+            let%bind us = Typed_sql.Epoch.to_microseconds t in
+            match parameter_dialect with
+            | Some Sqlite ->
+              (* Caqti's SQLite driver writes Ptime with three fractional digits. *)
+              let%map _ = Typed_sql.Epoch.milliseconds_of_microseconds us in
+              t
+            | Some Postgresql | None -> Ok t)
+      ; decode = Result.return
+      }
   | Uuid ->
     Caqti_codec
       { row_type =
@@ -448,11 +463,11 @@ let rec caqti_codec
       ; encode = Result.return
       ; decode = Result.return
       }
-  | Named { repr; _ } -> caqti_codec ~for_result repr
+  | Named { repr; _ } -> caqti_codec ~parameter_dialect repr
   | Array { encode; decode } ->
     Caqti_codec { row_type = T.Row_type.string; encode; decode }
   | Option db_type ->
-    (match caqti_codec ~for_result db_type with
+    (match caqti_codec ~parameter_dialect db_type with
      | Caqti_codec codec ->
        Caqti_codec
          { row_type = T.Row_type.option codec.row_type
@@ -466,7 +481,7 @@ let rec caqti_codec
                | Some value -> Result.map (codec.decode value) ~f:Option.some)
          })
   | Map { repr; encode; decode; _ } ->
-    (match caqti_codec ~for_result repr with
+    (match caqti_codec ~parameter_dialect repr with
      | Caqti_codec repr_codec ->
        Caqti_codec
          { row_type = repr_codec.row_type
@@ -490,14 +505,14 @@ type packed_parameters =
       }
       -> packed_parameters
 
-let pack_parameters parameters =
+let pack_parameters ~dialect parameters =
   List.fold
     parameters
     ~init:(Ok (Parameters { row_type = T.Row_type.unit; value = () }))
     ~f:(fun result (Typed_sql_backend.Db_type.Value (db_type, value)) ->
       let open Result.Let_syntax in
       let%bind (Parameters packed) = result in
-      let (Caqti_codec codec) = caqti_codec db_type in
+      let (Caqti_codec codec) = caqti_codec ~parameter_dialect:(Some dialect) db_type in
       let%map value =
         codec.encode value |> Result.map_error ~f:(fun message -> Codec message)
       in
@@ -547,7 +562,7 @@ module Projection_decoder = Typed_sql_backend.Projection.Make (struct
       end)
 
     let field db_type =
-      match caqti_codec ~for_result:true db_type with
+      match caqti_codec ~parameter_dialect:None db_type with
       | Caqti_codec codec ->
         Projection_row
           { row_type = codec.row_type
@@ -774,7 +789,9 @@ let run_fetch_compiled trace ~conn compiled =
   describe_query trace compiled;
   match
     time_sync trace ~set:add_prepare (fun () ->
-      pack_parameters (Typed_sql_backend.Compiled_query.parameters compiled))
+      pack_parameters
+        ~dialect:(Typed_sql_backend.Compiled_query.dialect compiled)
+        (Typed_sql_backend.Compiled_query.parameters compiled))
   with
   | Error error -> complete trace ~outcome:(Failed Encode) ~row_count:None (Error error)
   | Ok (Parameters parameters) ->
@@ -819,7 +836,9 @@ let run_fetch_one_compiled trace ~conn compiled =
   describe_query trace compiled;
   match
     time_sync trace ~set:add_prepare (fun () ->
-      pack_parameters (Typed_sql_backend.Compiled_query.parameters compiled))
+      pack_parameters
+        ~dialect:(Typed_sql_backend.Compiled_query.dialect compiled)
+        (Typed_sql_backend.Compiled_query.parameters compiled))
   with
   | Error error -> complete trace ~outcome:(Failed Encode) ~row_count:None (Error error)
   | Ok (Parameters parameters) ->
@@ -855,7 +874,9 @@ let run_fetch_opt_compiled trace ~conn compiled =
   describe_query trace compiled;
   match
     time_sync trace ~set:add_prepare (fun () ->
-      pack_parameters (Typed_sql_backend.Compiled_query.parameters compiled))
+      pack_parameters
+        ~dialect:(Typed_sql_backend.Compiled_query.dialect compiled)
+        (Typed_sql_backend.Compiled_query.parameters compiled))
   with
   | Error error -> complete trace ~outcome:(Failed Encode) ~row_count:None (Error error)
   | Ok (Parameters parameters) ->
@@ -893,7 +914,9 @@ let run_execute_compiled trace ~conn compiled =
   describe_command trace compiled;
   match
     time_sync trace ~set:add_prepare (fun () ->
-      pack_parameters (Typed_sql_backend.Compiled_command.parameters compiled))
+      pack_parameters
+        ~dialect:(Typed_sql_backend.Compiled_command.dialect compiled)
+        (Typed_sql_backend.Compiled_command.parameters compiled))
   with
   | Error error -> complete trace ~outcome:(Failed Encode) ~row_count:None (Error error)
   | Ok (Parameters parameters) ->
